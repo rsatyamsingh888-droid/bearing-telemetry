@@ -1,0 +1,50 @@
+import argparse
+
+import numpy as np
+import torch
+
+from bearingtel.dataset import CLASSES, WindowDataset
+from bearingtel.model import BearingCNN
+
+STATES = ["healthy", "developing", "faulty"]
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--split", default="val")
+    parser.add_argument("--weights", default="runs/cnn/best.pt")
+    args = parser.parse_args()
+
+
+    ds = WindowDataset(args.split)
+    model = BearingCNN()
+    model.load_state_dict(torch.load(args.weights))
+    model.eval()
+    with torch.no_grad():
+        pred = torch.cat([model(ds.x[i:i + 256]).argmax(dim=1) for i in range(0, len(ds), 256)]).numpy()
+    y = ds.y.numpy()
+
+    n = len(CLASSES)
+    matrix = np.bincount(y * n + pred, minlength=n * n).reshape(n, n)
+    print(f"split {args.split}: accuracy {np.mean(pred == y):.3f}\n")
+    print("confusion matrix (row = true class, columns = predicted)")
+    print(" " * 11 + "".join(f"{c[:7]:>8s}" for c in CLASSES))
+    for i, name in enumerate(CLASSES):
+        print(f"{name:11s}" + "".join(f"{v:8d}" for v in matrix[i]))
+
+    print("\nper recording")
+    for bearing in sorted(set(ds.bearing)):
+        for state in range(3):
+            mask = (ds.bearing == bearing) & (ds.state == state)
+            if not mask.any():
+                continue
+            most = CLASSES[np.bincount(pred[mask], minlength=n).argmax()]
+            print(f"bearing {bearing:2d} {STATES[state]:10s} true {CLASSES[y[mask][0]]:8s} "
+                  f"correct {np.mean(pred[mask] == y[mask]):.2f} mostly predicted {most}")
+
+
+
+
+
+if __name__ == "__main__":
+    main()

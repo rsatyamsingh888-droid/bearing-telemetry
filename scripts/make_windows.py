@@ -13,23 +13,15 @@ CHANNELS = ["Accelerometer", "Acoustic"]
 CLASSES = ["healthy", "inner", "outer", "ball", "cage"]
 FAULT_CLASS = {"I": 1, "O": 2, "B": 3, "C": 4}
 
-# Rules fixed before training: per fault type, the highest-numbered bearing
-# is the test bearing and the second highest the validation bearing.
-VAL_BEARINGS = [4, 9, 14, 19]
-TEST_BEARINGS = [5, 10, 15, 20]
-
+from bearingtel.folds import TEST_BEARINGS
 
 def split_of(bearing):
-    if bearing in TEST_BEARINGS:
-        return "test"
-    if bearing in VAL_BEARINGS:
-        return "val"
-    return "train"
+   return "test" if bearing in TEST_BEARINGS else "dev"
 
 
 def main():
     parts = {name: {"x": [], "y": [], "bearing": [], "state": []}
-             for name in ["train", "val", "test"]}
+             for name in ["dev", "test"]}
 
     for path in sorted(RAW.glob("*.csv")):
         kind, bearing, state = PATTERN.search(path.name).groups()
@@ -50,11 +42,7 @@ def main():
               f"mean {signal[0].mean():8.2f}  acoustic mean {signal[1].mean():7.3f}")
 
     OUT.mkdir(parents=True, exist_ok=True)
-    train_x = np.concatenate(parts["train"]["x"])
-    norm = {"channels": CHANNELS,
-                "mean" : train_x.mean(axis=(0, 2)).tolist(),
-                "std": train_x.std(axis=(0, 2)).tolist()}
-    (OUT / "norm.json").write_text(json.dumps(norm, indent=2) + "\n")
+    
 
     print()
     for name, part in parts.items():
@@ -65,7 +53,6 @@ def main():
                      bearing=np.array(part["bearing"]), state=np.array(part["state"]))
             counts = dict(zip(CLASSES, np.bincount(y, minlength=len(CLASSES)).tolist()))
             print(f"{name:5s} {x.shape} {counts} bearings {sorted(set(part['bearing']))}")
-    print("norm", norm)
 
 
 

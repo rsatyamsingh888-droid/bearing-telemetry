@@ -4,6 +4,7 @@ import numpy as np
 import torch
 
 from bearingtel.dataset import CLASSES, WindowDataset
+from bearingtel.folds import fold_bearings
 from bearingtel.model import BearingCNN
 
 STATES = ["healthy", "developing", "faulty"]
@@ -11,14 +12,15 @@ STATES = ["healthy", "developing", "faulty"]
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--split", default="val")
-    parser.add_argument("--weights", default="runs/cnn/best.pt")
+    parser.add_argument("--fold", type=int, default=3)
     args = parser.parse_args()
 
 
-    ds = WindowDataset(args.split)
+    train_bearings, val_bearings = fold_bearings(args.fold)
+    train_ds = WindowDataset("dev", bearings=train_bearings)
+    ds = WindowDataset("dev", bearings=val_bearings, norm=train_ds.norm)
     model = BearingCNN()
-    model.load_state_dict(torch.load(args.weights))
+    model.load_state_dict(torch.load(f"runs/cnn/fold{args.fold}/best.pt"))
     model.eval()
     with torch.no_grad():
         pred = torch.cat([model(ds.x[i:i + 256]).argmax(dim=1) for i in range(0, len(ds), 256)]).numpy()
@@ -26,7 +28,7 @@ def main():
 
     n = len(CLASSES)
     matrix = np.bincount(y * n + pred, minlength=n * n).reshape(n, n)
-    print(f"split {args.split}: accuracy {np.mean(pred == y):.3f}\n")
+    print(f"fold {args.fold}: accuracy {np.mean(pred == y):.3f}\n")
     print("confusion matrix (row = true class, columns = predicted)")
     print(" " * 11 + "".join(f"{c[:7]:>8s}" for c in CLASSES))
     for i, name in enumerate(CLASSES):

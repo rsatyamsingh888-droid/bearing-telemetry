@@ -9,7 +9,7 @@ CLASSES = ["healthy", "inner", "outer", "ball", "cage"]
 
 
 class WindowDataset(Dataset):
-    def __init__(self, split, bearings=None, norm=None):
+    def __init__(self, split, bearings=None, norm=None, augment=False):
         arrays = np.load(DATA / f"{split}.npz")
         if bearings is None:
             keep = np.ones(len(arrays["y"]), dtype=bool)
@@ -25,13 +25,18 @@ class WindowDataset(Dataset):
         self.y = torch.from_numpy(arrays["y"][keep]).long()
         self.bearing = arrays["bearing"][keep]
         self.state = arrays["state"][keep] 
+        self.augment = augment
 
 
     def __len__(self):
          return len(self.y)
 
     def __getitem__(self, index):
-         return self.x[index], self.y[index]
+        x = self.x[index]
+        if self.augment:
+            gain = torch.exp(torch.empty(1).uniform_(-1.386, 1.386))
+            x = x * gain
+        return x, self.y[index]
 
 
 if __name__ == "__main__":

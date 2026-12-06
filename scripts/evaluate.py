@@ -13,6 +13,7 @@ STATES = ["healthy", "developing", "faulty"]
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--fold", type=int, default=3)
+    parser.add_argument("--augment", action="store_true")
     args = parser.parse_args()
 
 
@@ -20,7 +21,8 @@ def main():
     train_ds = WindowDataset("dev", bearings=train_bearings)
     ds = WindowDataset("dev", bearings=val_bearings, norm=train_ds.norm)
     model = BearingCNN()
-    model.load_state_dict(torch.load(f"runs/cnn/fold{args.fold}/best.pt"))
+    suffix = "_aug" if args.augment else ""
+    model.load_state_dict(torch.load(f"runs/cnn/fold{args.fold}{suffix}/best.pt"))
     model.eval()
     with torch.no_grad():
         pred = torch.cat([model(ds.x[i:i + 256]).argmax(dim=1) for i in range(0, len(ds), 256)]).numpy()

@@ -41,14 +41,15 @@ def main():
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--lr", type=float, default=1e-3)
     parser.add_argument("--fold", type=int, default=3)
+    parser.add_argument("--augment", action="store_true")
     args = parser.parse_args()
 
     torch.manual_seed(0)
-    run_dir = RUNS / f"fold{args.fold}"
+    run_dir = RUNS / (f"fold{args.fold}" + ("_aug" if args.augment else ""))
     run_dir.mkdir(parents=True, exist_ok=True)
 
     train_bearings, val_bearings = fold_bearings(args.fold)
-    train_ds = WindowDataset("dev", bearings=train_bearings)
+    train_ds = WindowDataset("dev", bearings=train_bearings, augment=args.augment)
     val_ds = WindowDataset("dev", bearings=val_bearings, norm=train_ds.norm)
     train_loader = DataLoader(train_ds, batch_size=args.batch_size, shuffle=True)
     val_loader = DataLoader(val_ds, batch_size=256)
@@ -78,7 +79,7 @@ def main():
                 note = "  (saved)"
             print(f"epoch {epoch:2d} train {train_loss:.3f} / {train_acc:.2f} "
                   f"val {val_loss:.3f} / {val_acc:.2f} {seconds:.1f}s{note}")
-            print(f"fold {args.fold}: val bearings {val_bearings} best val accuracy {best:.3f}")
+            print(f"fold {args.fold} augment={args.augment}: val bearings {val_bearings} best val accuracy {best:.3f}")
 
 
 

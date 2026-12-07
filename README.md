@@ -4,7 +4,7 @@ bearing fault diagnosis from vibration and acoustic telemetry, trained
 from scratch on piblic data and evaluated on bearingss the model has 
 nevber seen.
 
-**Status: work in progess.**
+**Status: model and evaluation complete; telemetry pipeline in progress.**
 
 ## Data
 
@@ -40,4 +40,37 @@ each window's mean is removed before training.
 - Split by bearing: per fault type, 3 bearings for training, 1 for
   validation, 1 for testing. A bearing's healthy, developing and faulty
   recording always stay in the same set.
+
+
+## Results
+
+All numbers are produced by the scripts in this repository.
+Model: 1D CNN, 22,693 parameters, trained from scratch.
+
+| Evaluation | Accuracy |
+|---|---|
+| Random split of windows, same bearings in train and validation | 1.000 |
+| 4-fold cross-validation by bearing (16 bearings) | 0.78 ± 0.10 |
+| **Test: 4 bearings never used for training or model choice** | **0.599** |
+
+The random split lets windows from the same recording appear in both training and validation, so the model only has to recognise recording it has already heard. Splitting by bearing measures what matters in practice: diagnosing a bearing the model has never seen. The differemce , 44 points, is how much a random split would have overstated the result.
+
+on the test bearings, as a damage alarm (any fault class counts):
+
+| | Rate |
+|---|---|
+| Damaged windows detected | 0.63 |
+| ↳ developing faults | 0.53 |
+| ↳ full faults | 0.75 |
+| False alarm on the healthy windows | 0.00 |
+
+Full output: [docs/test_result.txt](docs/text_results.txt).
+
+## Limitations
+
+- **Few bearings.** Training uses 4 bearings per fault type. The model learns how damage looked on those bearings rather than in general;
+results vary by ±10 points depending on which bearings are held out.
+- **The test result rests on 12 recordings,** so each one moves accuracy by about 8 points.
+-**Cross-validation figure are optimistic,** as each fold reports its best epoch on its own validation bearings.
+- **one test rig, one speed and load.** Nothing here show how the model behaves on other machines or operating conditions. 
 

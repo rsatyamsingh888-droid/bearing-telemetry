@@ -1,0 +1,27 @@
+TEST: accuracy 0.559
+damage detected: 0.634 of damaged windows
+false alarms: 0.000 of healthy windows
+ developing damage detected 0.517, correct fault type 0.176
+ faulty     damage detected 0.750, correct fault type 0.500
+
+confusion matrix (row = true class, columns = predicted)
+            healthy   inner   outer    ball    cage
+healthy         408       0       0       0       0
+inner             0     167       0      37       0
+outer           197       0       7       0       0
+ball            102       0       0     102       0
+cage              0     102       0     102       0
+
+per recording
+bearing  5 healthy    true healthy  correct 1.00 mostly predicted healthy
+bearing  5 developing true inner    correct 0.64 mostly predicted inner
+bearing  5 faulty     true inner    correct 1.00 mostly predicted inner
+bearing 10 healthy    true healthy  correct 1.00 mostly predicted healthy
+bearing 10 developing true outer    correct 0.07 mostly predicted healthy
+bearing 10 faulty     true outer    correct 0.00 mostly predicted healthy
+bearing 15 healthy    true healthy  correct 1.00 mostly predicted healthy
+bearing 15 developing true ball     correct 0.00 mostly predicted healthy
+bearing 15 faulty     true ball     correct 1.00 mostly predicted ball
+bearing 20 healthy    true healthy  correct 1.00 mostly predicted healthy
+bearing 20 developing true cage     correct 0.00 mostly predicted ball
+bearing 20 faulty     true cage     correct 0.00 mostly predicted inner

@@ -31,6 +31,7 @@ the class. A piezoelectric accelerometer cannot measure a constant, so
 each window's mean is removed before training.
 - Inner-race damage on bearing 1 produces impact bursts about 33 ms apart, once per shaft revolution at 1819 rpm.
 ([docs/bearing1_signals.png](docs/bearing1_signals.png))
+- Random gain augmentation (×¼ to ×4) fixed loudness-driven error on bearings 2 and 8 but hurt cage detection; mean cross-validated accuracy 0.795 vs 0.782 without, within ±0.10 spread between folds. Not adopted.
 
 ## Method
 

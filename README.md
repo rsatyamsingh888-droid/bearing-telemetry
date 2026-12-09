@@ -74,3 +74,19 @@ results vary by ±10 points depending on which bearings are held out.
 -**Cross-validation figure are optimistic,** as each fold reports its best epoch on its own validation bearings.
 - **one test rig, one speed and load.** Nothing here show how the model behaves on other machines or operating conditions. 
 
+
+## Telemetry pipeline
+
+```
+sensor simulator -> FastAPI service ->  GET /status
+```
+
+- `scripts/stream_sensor.py` replays a recording in real time, one window (4,096 samples, 97.5 ms) at a time, like a sensor on the machine.
+- `bearingtel/service.py` receives each window at `POST /windows`, applies exactly the preprocessing used in training, classifies it, and keeps the last 100 results.
+- `GET /status` raises an alarm only when at least 7 of the last 10 windows (about one second) show damage, so single misclassified windows do not trigger it.
+
+```bash
+uvicorn bearingtel.service:app # terminal 1
+python scripts/stream_sensor.py --file data/raw/I_5_2.csv # terminal 2
+
+

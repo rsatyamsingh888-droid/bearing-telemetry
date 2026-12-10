@@ -77,16 +77,31 @@ results vary by ±10 points depending on which bearings are held out.
 
 ## Telemetry pipeline
 
+| Healthy bearing | Developing fault |
+|---|---|
+| ![Dashboard, healthy: no alarm](docs/dashboard_ok.png) | ![Dashboard, inner-race fault developing: alarm](docs/dashboard.png) |
+
+The dashboard (served at `/`) polls `/status` every 0.5 s and shows the
+alarm state, the latest vibration window, and the predictions of the last
+100 windows. Shown: test bearing 5's healthy, developing and faulty
+recordings played back to back. The recordings were made separately; they
+are joined here to demonstrate the pipeline on a real degradation sequence.
+
 ```
-sensor simulator -> FastAPI service ->  GET /status
+sensor simulator  ->  FastAPI service  ->  GET /status
 ```
 
-- `scripts/stream_sensor.py` replays a recording in real time, one window (4,096 samples, 97.5 ms) at a time, like a sensor on the machine.
-- `bearingtel/service.py` receives each window at `POST /windows`, applies exactly the preprocessing used in training, classifies it, and keeps the last 100 results.
-- `GET /status` raises an alarm only when at least 7 of the last 10 windows (about one second) show damage, so single misclassified windows do not trigger it.
+- `scripts/stream_sensor.py` replays a recording in real time, one window
+  (4,096 samples, 97.5 ms) at a time, like a sensor on the machine.
+- `bearingtel/service.py` receives each window at `POST /windows`, applies
+  exactly the preprocessing used in training, classifies it, and keeps the
+  last 100 results.
+- `GET /status` raises an alarm only when at least 7 of the last 10 windows
+  (about one second) show damage, so single misclassified windows do not
+  trigger it.
 
 ```bash
-uvicorn bearingtel.service:app # terminal 1
-python scripts/stream_sensor.py --file data/raw/I_5_2.csv # terminal 2
-
+uvicorn bearingtel.service:app                              # terminal 1
+python scripts/stream_sensor.py --file data/raw/I_5_2.csv  # terminal 2
+```
 

@@ -3,7 +3,10 @@ from collections import deque
 
 import numpy as np
 import torch
+from pathlib import Path
+
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from bearingtel.dataset import CLASSES
@@ -21,6 +24,8 @@ saved = np.load(f"{MODEL_DIR}/norm.npz")
 MEAN, STD = saved["mean"][0], saved ["std"][0]
 
 history = deque(maxlen=100)
+latest_signal = []
+DASHBOARD =Path(__file__).parent / "dashboard.html"
 app = FastAPI(title="Bearing telemetry")
 
 
@@ -38,6 +43,8 @@ def receive(window: Window):
 
     x = np.array([window.accelerometer, window.acoustic], dtype=np.float32)
     x = x - x.mean(axis=1, keepdims=True)
+    global latest_signal
+    latest_signal = x[0, ::8].round(2).tolist()
     x = (x - MEAN) / STD
 
     with torch.no_grad():
@@ -58,4 +65,10 @@ def status():
         return {"status": "no data yet"}
     damaged = sum(r["prediction"] != "healthy" for r in recent)
     return {"recent_windows": len(recent), "damaged_windows": damaged,
-            "alarm": damaged >= ALARM_AT, "latest": recent[-1]}
+            "alarm": damaged >= ALARM_AT, "latest": recent[-1],
+            "signal": latest_signal,
+            "timeline": [r["prediction"] for r in history]}
+
+@app.get("/")
+def dashboard():
+    return FileResponse(DASHBOARD)

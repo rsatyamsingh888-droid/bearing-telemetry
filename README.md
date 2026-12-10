@@ -2,9 +2,21 @@
 
 bearing fault diagnosis from vibration and acoustic telemetry, trained
 from scratch on piblic data and evaluated on bearingss the model has 
-nevber seen.
+never seen.
 
-**Status: model and evaluation complete; telemetry pipeline in progress.**
+**Status: complete (v1.0).**
+
+- **Model:** 1D CNN with 22,693 parameters, trained from scratch on 20 bearings
+  (University of Ottawa dataset, CC BY 4.0).
+- **Honest evaluation:** split by bearing. Test accuracy **0.559** on 4 unseen
+  bearings; a random split of windows would have reported **1.000**.
+- **As a damage alarm** on the test bearings: 63 % of damaged windows detected,
+  **no false alarms**.
+- **Data problems found and fixed:** session-dependent sensor offsets that
+  revealed the fault class without any vibration information.
+- **Telemetry pipeline:** real-time sensor stream → FastAPI service →
+  debounced alarm → live dashboard.
+- **Edge:** int8 model of **52 KB**, **0.05 ms** per 97.5 ms window on one CPU thread.
 
 ## Data
 
@@ -124,3 +136,30 @@ accuracy difference is within noise. The int8 file is 2.2× smaller rather
 than 4×, because fixed graph and quantization overhead is a large share of
 such a small model. At 52 KB it would fit in the flash memory of typical
 industrial microcontrollers; running it on one was not tested.
+
+
+## Reproduce
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements-lock.txt
+pip install -e .
+
+# Download the dataset ("Download All") as described in DATA_LICENSE.md, then:
+python scripts/prepare_data.py <path to the zip or unzipped folder>
+python scripts/survey.py                                   # docs/survey.md
+python scripts/make_windows.py                             # windows, split by bearing
+for f in 0 1 2 3; do python scripts/train.py --fold $f; done   # cross-validation
+python scripts/train_final.py --epochs 9                   # final model
+python scripts/evaluate.py --test                          # test results
+python scripts/random_split.py                             # random-split comparison
+python scripts/edge_export.py                              # ONNX, int8, latency
+```
+
+Trained models are attached to the [v1.0 release](../../releases). To run the
+service without training, place `model.pt` and `norm.npz` in `runs/cnn/final/`.
+
+## Licence
+
+Code: MIT. Data and the models trained on it: CC BY 4.0, credit to Sehri and
+Dumond, University of Ottawa; see [DATA_LICENSE.md](DATA_LICENSE.md).

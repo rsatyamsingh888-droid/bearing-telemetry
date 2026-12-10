@@ -5,3 +5,6 @@ torch
 fastapi
 uvicorn
 requests
+onnx
+onnxscript
+onnxruntime

@@ -105,3 +105,22 @@ uvicorn bearingtel.service:app                              # terminal 1
 python scripts/stream_sensor.py --file data/raw/I_5_2.csv  # terminal 2
 ```
 
+## Edge deployment
+
+`scripts/edge_export.py` exports the final model to ONNX, applies static
+int8 quantization (QDQ, per-channel, calibrated on 200 training windows) and
+measures it on the test set. Latency: median of 200 runs on one CPU thread
+of an Apple M-series laptop.
+
+| Model | Size | Test accuracy | Same prediction as PyTorch | Time per window |
+|---|---|---|---|---|
+| PyTorch | 97 KB | 0.559 | – | 0.17 ms |
+| ONNX fp32 | 115 KB | 0.559 | 100 % | 0.11 ms |
+| ONNX int8 | 52 KB | 0.565 | 99.0 % | 0.05 ms |
+
+One window covers 97.5 ms, so the int8 model needs about 0.05 % of one
+core to keep up in real time. Quantization changed 1 % of predictions; the
+accuracy difference is within noise. The int8 file is 2.2× smaller rather
+than 4×, because fixed graph and quantization overhead is a large share of
+such a small model. At 52 KB it would fit in the flash memory of typical
+industrial microcontrollers; running it on one was not tested.
